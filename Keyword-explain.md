@@ -22,8 +22,7 @@ Use `explain` when a decision should be transparent to a user, reviewer, support
       "mode": "foundation_model",
       "context": {
         "surface": "Emerald City gate",
-        "decision": "May Dorothy enter?",
-        "rule": "Dorothy may enter when she has ruby slippers and is not under a sleep spell."
+        "decision": "May Dorothy enter?"
       }
     }
   }
@@ -70,8 +69,7 @@ This document answers: may Dorothy enter the Emerald City?
       "mode": "foundation_model",
       "context": {
         "surface": "Emerald City gate",
-        "decision": "May Dorothy enter?",
-        "rule": "Dorothy may enter when she has ruby slippers and is not under a sleep spell."
+        "decision": "May Dorothy enter?"
       },
       "value": {
         "{returns}": {
