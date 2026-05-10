@@ -39,7 +39,7 @@ The response includes:
 - `ok`: whether the wrapped compute completed successfully
 - `value`: the final answer
 - `summary`: a compact string form of the answer, not a natural-language explanation
-- `thoughts`: the evaluated keyword trace
+- `thoughts`: the evaluated keyword trace, including the raw compute-shaped `input` and typed `output` for each step
 - `error`: present when the wrapped compute fails
 - `explanation`: optional natural-language explanation when `mode` is `foundation_model` and the local model is available
 
@@ -51,19 +51,25 @@ Example outcome:
 
 ```json
 {
-  "explanation": "You are seeing this because Dorothy has ruby slippers and is not under a sleep spell.",
+  "explanation": "You are seeing this because you have ruby slippers and are not under a sleep spell.",
   "ok": true,
   "value": true,
   "summary": "true",
   "thoughts": [
     {
+      "depth": 1,
+      "input": { "{returns}": { "item": ["has_ruby_slippers"] } },
       "keyword": "item",
-      "output": "true",
+      "kind": "compute",
+      "output": true,
       "route": ["{returns}", "explain", "value", "{returns}", "yes", "if", "0"]
     },
     {
+      "depth": 1,
+      "input": { "{returns}": { "yes": "..." } },
       "keyword": "yes",
-      "output": "true",
+      "kind": "compute",
+      "output": true,
       "route": ["{returns}", "explain", "value"]
     }
   ]
@@ -80,7 +86,7 @@ Example outcome:
 
 ```json
 {
-  "explanation": "You are seeing this because Dorothy is the only companion ready to enter with a ticket and at least 10 steps on the road, and she is not under a sleep spell.",
+  "explanation": "You are seeing this because Dorothy is the only companion who has a ticket, walked at least 10 steps on the road, and is not under a sleep spell.",
   "ok": true,
   "summary": "[{\"has_ticket\":true,\"name\":\"Dorothy\",\"steps_on_road\":21,\"under_sleep_spell\":false}]",
   "value": [
@@ -93,23 +99,49 @@ Example outcome:
   ],
   "thoughts": [
     {
+      "depth": 1,
+      "input": { "{returns}": { "yes": "..." } },
       "keyword": "yes",
-      "output": "true",
+      "kind": "compute",
+      "output": true,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "0"]
     },
     {
+      "depth": 1,
+      "input": { "{returns}": { "yes": "..." } },
       "keyword": "yes",
-      "output": "false",
+      "kind": "compute",
+      "output": false,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "1"]
     },
     {
+      "depth": 1,
+      "input": { "{returns}": { "yes": "..." } },
       "keyword": "yes",
-      "output": "false",
+      "kind": "compute",
+      "output": false,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "2"]
     },
     {
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "array_filter": {
+            "array": "...",
+            "predicate": "..."
+          }
+        }
+      },
       "keyword": "array_filter",
-      "output": "[{\"has_ticket\":true,\"name\":\"Dorothy\",\"steps_on_road\":21,\"under_sleep_spell\":false}]",
+      "kind": "compute",
+      "output": [
+        {
+          "has_ticket": true,
+          "name": "Dorothy",
+          "steps_on_road": 21,
+          "under_sleep_spell": false
+        }
+      ],
       "route": ["{returns}", "explain", "value"]
     }
   ]
@@ -119,6 +151,7 @@ Example outcome:
 This gives extreme transparency:
 
 - the final list is visible
+- the original compute-shaped input is preserved for each thought
 - each predicate result is visible
 - each nested comparison can be inspected on the keyword page output
 - the route points to the exact part of the compute document that produced the value
@@ -153,7 +186,7 @@ When local generation succeeds, the response includes an additional `explanation
 
 ```json
 {
-  "explanation": "You are seeing this because Dorothy has ruby slippers and is not under a sleep spell."
+  "explanation": "You are seeing this because you have ruby slippers and are not under a sleep spell."
 }
 ```
 

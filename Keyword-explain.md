@@ -2,9 +2,9 @@
 
 `explain` is the keyword for self-explainable decisioning.
 
-It evaluates another compute document and returns both the answer and the evidence used to reach that answer. The caller gets the final `value`, a compact `summary` string for that value, and a `thoughts` trace listing the nested keywords that ran, where they ran, and what they returned.
+It evaluates another compute document and returns both the answer and the evidence used to reach that answer. The caller gets the final `value`, a compact `summary` string for that value, and a `thoughts` trace listing the nested keywords that ran, where they ran, what input each one received, and what they returned.
 
-`summary` is not a natural-language explanation. In `trace` mode, the explanation is the structured `thoughts` list. A natural-language `explanation` field is only attempted when `mode` is `foundation_model` and the local model is available.
+`summary` is not a natural-language explanation. In `trace` mode, the explanation is the structured `thoughts` list. Thought `input` preserves the original compute-shaped JSON, including `{returns}`, so a UI or audit log can show the exact rule that produced each output. A natural-language `explanation` field is only attempted when `mode` is `foundation_model` and the local model is available.
 
 Use `explain` when a decision should be transparent to a user, reviewer, support tool, audit log, or UI surface.
 
@@ -107,15 +107,20 @@ Actual output:
 
 ```json
 {
-  "explanation": "You are seeing this because Dorothy has ruby slippers and is not under a sleep spell.",
+  "explanation": "You are seeing this because you have ruby slippers and are not under a sleep spell.",
   "ok": true,
   "summary": "true",
   "thoughts": [
     {
-      "depth": 7,
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "item": ["has_ruby_slippers"]
+        }
+      },
       "keyword": "item",
       "kind": "compute",
-      "output": "true",
+      "output": true,
       "route": [
         "{returns}",
         "explain",
@@ -127,10 +132,15 @@ Actual output:
       ]
     },
     {
-      "depth": 9,
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "item": ["under_sleep_spell"]
+        }
+      },
       "keyword": "item",
       "kind": "compute",
-      "output": "false",
+      "output": false,
       "route": [
         "{returns}",
         "explain",
@@ -144,10 +154,19 @@ Actual output:
       ]
     },
     {
-      "depth": 7,
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "not": {
+            "{returns}": {
+              "item": ["under_sleep_spell"]
+            }
+          }
+        }
+      },
       "keyword": "not",
       "kind": "compute",
-      "output": "true",
+      "output": true,
       "route": [
         "{returns}",
         "explain",
@@ -159,10 +178,26 @@ Actual output:
       ]
     },
     {
-      "depth": 3,
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "yes": {
+            "if": [
+              { "{returns}": { "item": ["has_ruby_slippers"] } },
+              {
+                "{returns}": {
+                  "not": {
+                    "{returns}": { "item": ["under_sleep_spell"] }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
       "keyword": "yes",
       "kind": "compute",
-      "output": "true",
+      "output": true,
       "route": [
         "{returns}",
         "explain",
@@ -253,7 +288,7 @@ The real response includes every nested thought. This excerpt keeps the fields t
 
 ```json
 {
-  "explanation": "You are seeing this because Dorothy is the only companion ready to enter with a ticket and at least 10 steps on the road, and she is not under a sleep spell.",
+  "explanation": "You are seeing this because Dorothy is the only companion who has a ticket, walked at least 10 steps on the road, and is not under a sleep spell.",
   "ok": true,
   "summary": "[{\"has_ticket\":true,\"name\":\"Dorothy\",\"steps_on_road\":21,\"under_sleep_spell\":false}]",
   "value": [
@@ -266,43 +301,120 @@ The real response includes every nested thought. This excerpt keeps the fields t
   ],
   "thoughts": [
     {
+      "depth": 1,
+      "input": { "{returns}": { "item": ["has_ticket"] } },
       "keyword": "item",
-      "output": "true",
+      "kind": "compute",
+      "output": true,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "0", "{returns}", "yes", "if", "0"]
     },
     {
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "comparison": {
+            "greater_or_equal": {
+              "lhs": { "{returns}": { "item": ["steps_on_road"] } },
+              "rhs": 10
+            }
+          }
+        }
+      },
       "keyword": "comparison",
-      "output": "true",
+      "kind": "compute",
+      "output": true,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "0", "{returns}", "yes", "if", "1"]
     },
     {
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "yes": {
+            "if": [
+              { "{returns}": { "item": ["has_ticket"] } },
+              {
+                "{returns}": {
+                  "comparison": {
+                    "greater_or_equal": {
+                      "lhs": { "{returns}": { "item": ["steps_on_road"] } },
+                      "rhs": 10
+                    }
+                  }
+                }
+              }
+            ],
+            "unless": [
+              { "{returns}": { "item": ["under_sleep_spell"] } }
+            ]
+          }
+        }
+      },
       "keyword": "yes",
-      "output": "true",
+      "kind": "compute",
+      "output": true,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "0"]
     },
     {
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "comparison": {
+            "greater_or_equal": {
+              "lhs": { "{returns}": { "item": ["steps_on_road"] } },
+              "rhs": 10
+            }
+          }
+        }
+      },
       "keyword": "comparison",
-      "output": "false",
+      "kind": "compute",
+      "output": false,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "1", "{returns}", "yes", "if", "1"]
     },
     {
+      "depth": 1,
+      "input": { "{returns}": { "yes": "..." } },
       "keyword": "yes",
-      "output": "false",
+      "kind": "compute",
+      "output": false,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "1"]
     },
     {
+      "depth": 1,
+      "input": { "{returns}": { "item": ["has_ticket"] } },
       "keyword": "item",
-      "output": "false",
+      "kind": "compute",
+      "output": false,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "2", "{returns}", "yes", "if", "0"]
     },
     {
+      "depth": 1,
+      "input": { "{returns}": { "yes": "..." } },
       "keyword": "yes",
-      "output": "false",
+      "kind": "compute",
+      "output": false,
       "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "2"]
     },
     {
+      "depth": 1,
+      "input": {
+        "{returns}": {
+          "array_filter": {
+            "array": "...",
+            "predicate": "..."
+          }
+        }
+      },
       "keyword": "array_filter",
-      "output": "[{\"has_ticket\":true,\"name\":\"Dorothy\",\"steps_on_road\":21,\"under_sleep_spell\":false}]",
+      "kind": "compute",
+      "output": [
+        {
+          "has_ticket": true,
+          "name": "Dorothy",
+          "steps_on_road": 21,
+          "under_sleep_spell": false
+        }
+      ],
       "route": ["{returns}", "explain", "value"]
     }
   ]
