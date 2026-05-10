@@ -23,10 +23,11 @@ That makes product logic transparent without moving private client state to a ba
           }
         }
       },
-      "mode": "trace",
+      "mode": "foundation_model",
       "context": {
         "surface": "Emerald City gate",
-        "decision": "May Dorothy enter?"
+        "decision": "May Dorothy enter?",
+        "rule": "Dorothy may enter when she has ruby slippers and is not under a sleep spell."
       }
     }
   }
@@ -50,6 +51,7 @@ Example outcome:
 
 ```json
 {
+  "explanation": "You are seeing this because Dorothy has ruby slippers and is not under a sleep spell.",
   "ok": true,
   "value": true,
   "summary": "true",
@@ -78,6 +80,7 @@ Example outcome:
 
 ```json
 {
+  "explanation": "You are seeing this because Dorothy is the only companion ready to enter with a ticket and at least 10 steps on the road, and she is not under a sleep spell.",
   "ok": true,
   "summary": "[{\"has_ticket\":true,\"name\":\"Dorothy\",\"steps_on_road\":21,\"under_sleep_spell\":false}]",
   "value": [
@@ -133,7 +136,8 @@ Use `foundation_model` when supported clients should also ask the local Apple mo
       "mode": "foundation_model",
       "context": {
         "surface": "Emerald City gate",
-        "decision": "May Dorothy enter?"
+        "decision": "May Dorothy enter?",
+        "rule": "Dorothy may enter when she has ruby slippers and is not under a sleep spell."
       },
       "value": {
         "{returns}": {
@@ -145,7 +149,15 @@ Use `foundation_model` when supported clients should also ask the local Apple mo
 }
 ```
 
-When local generation succeeds, the response includes an additional `explanation` string. This page does not show a concrete `foundation_model` output because that text depends on model availability and generation on the client.
+When local generation succeeds, the response includes an additional `explanation` string. In the run above, the simple gate decision produced:
+
+```json
+{
+  "explanation": "You are seeing this because Dorothy has ruby slippers and is not under a sleep spell."
+}
+```
+
+The generated wording can vary by model and availability, but the structured trace remains the source of truth.
 
 ## When to Use It
 

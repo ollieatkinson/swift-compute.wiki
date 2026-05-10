@@ -19,10 +19,11 @@ Use `explain` when a decision should be transparent to a user, reviewer, support
           "item": ["has_ruby_slippers"]
         }
       },
-      "mode": "trace",
+      "mode": "foundation_model",
       "context": {
         "surface": "Emerald City gate",
-        "decision": "May Dorothy enter?"
+        "decision": "May Dorothy enter?",
+        "rule": "Dorothy may enter when she has ruby slippers and is not under a sleep spell."
       }
     }
   }
@@ -66,10 +67,11 @@ This document answers: may Dorothy enter the Emerald City?
 {
   "{returns}": {
     "explain": {
-      "mode": "trace",
+      "mode": "foundation_model",
       "context": {
         "surface": "Emerald City gate",
-        "decision": "May Dorothy enter?"
+        "decision": "May Dorothy enter?",
+        "rule": "Dorothy may enter when she has ruby slippers and is not under a sleep spell."
       },
       "value": {
         "{returns}": {
@@ -107,6 +109,7 @@ Actual output:
 
 ```json
 {
+  "explanation": "You are seeing this because Dorothy has ruby slippers and is not under a sleep spell.",
   "ok": true,
   "summary": "true",
   "thoughts": [
@@ -188,10 +191,11 @@ This document explains a filtered list: which companions are ready to enter?
 {
   "{returns}": {
     "explain": {
-      "mode": "trace",
+      "mode": "foundation_model",
       "context": {
         "surface": "Emerald City companion list",
-        "decision": "Which companions are ready to enter?"
+        "decision": "Which companions are ready to enter?",
+        "rule": "A companion is ready when they have a ticket, have walked at least 10 steps on the road, and are not under a sleep spell."
       },
       "value": {
         "{returns}": {
@@ -252,6 +256,7 @@ The real response includes every nested thought. This excerpt keeps the fields t
 
 ```json
 {
+  "explanation": "You are seeing this because Dorothy is the only companion ready to enter with a ticket and at least 10 steps on the road, and she is not under a sleep spell.",
   "ok": true,
   "summary": "[{\"has_ticket\":true,\"name\":\"Dorothy\",\"steps_on_road\":21,\"under_sleep_spell\":false}]",
   "value": [
