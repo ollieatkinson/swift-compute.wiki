@@ -39,6 +39,7 @@ These keywords are provided by the package but must be registered explicitly whe
 
 ## Guides
 
+- [Self-Explainable Decisioning](Self-Explainable-Decisioning)
 - [Composing Keywords](Composing-Keywords)
 - [Working with Arrays](Working-with-Arrays)
 - [References and Defaults](References-and-Defaults)

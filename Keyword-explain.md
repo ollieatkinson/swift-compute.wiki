@@ -1,6 +1,12 @@
 # `explain`
 
-Evaluates another compute document and returns the result with a displayable trace.
+`explain` is the keyword for self-explainable decisioning.
+
+It evaluates another compute document and returns both the answer and the evidence used to reach that answer. The caller gets the final `value`, a compact `summary` string for that value, and a `thoughts` trace listing the nested keywords that ran, where they ran, and what they returned.
+
+`summary` is not a natural-language explanation. In `trace` mode, the explanation is the structured `thoughts` list. A natural-language `explanation` field is only attempted when `mode` is `foundation_model` and the local model is available.
+
+Use `explain` when a decision should be transparent to a user, reviewer, support tool, audit log, or UI surface.
 
 ## Shape
 
@@ -15,7 +21,8 @@ Evaluates another compute document and returns the result with a displayable tra
       },
       "mode": "trace",
       "context": {
-        "label": "Ruby slippers available"
+        "surface": "Emerald City gate",
+        "decision": "May Dorothy enter?"
       }
     }
   }
@@ -24,10 +31,8 @@ Evaluates another compute document and returns the result with a displayable tra
 
 `mode` is optional. Supported values:
 
-- `trace`
-- `foundation_model`
-
-`foundation_model` can add a natural-language `explanation` on supported Apple platforms when the local model is available.
+- `trace`: returns the computed value and trace.
+- `foundation_model`: returns the same structured trace and also attempts to produce a natural-language `explanation` on supported Apple platforms when the local model is available.
 
 ## Result Shape
 
@@ -52,3 +57,261 @@ On failure:
   "thoughts": []
 }
 ```
+
+## Simple Decision Example
+
+This document answers: may Dorothy enter the Emerald City?
+
+```json
+{
+  "{returns}": {
+    "explain": {
+      "mode": "trace",
+      "context": {
+        "surface": "Emerald City gate",
+        "decision": "May Dorothy enter?"
+      },
+      "value": {
+        "{returns}": {
+          "yes": {
+            "if": [
+              { "{returns}": { "item": ["has_ruby_slippers"] } },
+              {
+                "{returns}": {
+                  "not": {
+                    "{returns}": {
+                      "item": ["under_sleep_spell"]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+With item context:
+
+```json
+{
+  "has_ruby_slippers": true,
+  "under_sleep_spell": false
+}
+```
+
+Actual output:
+
+```json
+{
+  "ok": true,
+  "summary": "true",
+  "thoughts": [
+    {
+      "depth": 7,
+      "keyword": "item",
+      "kind": "compute",
+      "output": "true",
+      "route": [
+        "{returns}",
+        "explain",
+        "value",
+        "{returns}",
+        "yes",
+        "if",
+        "0"
+      ]
+    },
+    {
+      "depth": 9,
+      "keyword": "item",
+      "kind": "compute",
+      "output": "false",
+      "route": [
+        "{returns}",
+        "explain",
+        "value",
+        "{returns}",
+        "yes",
+        "if",
+        "1",
+        "{returns}",
+        "not"
+      ]
+    },
+    {
+      "depth": 7,
+      "keyword": "not",
+      "kind": "compute",
+      "output": "true",
+      "route": [
+        "{returns}",
+        "explain",
+        "value",
+        "{returns}",
+        "yes",
+        "if",
+        "1"
+      ]
+    },
+    {
+      "depth": 3,
+      "keyword": "yes",
+      "kind": "compute",
+      "output": "true",
+      "route": [
+        "{returns}",
+        "explain",
+        "value"
+      ]
+    }
+  ],
+  "value": true
+}
+```
+
+The answer is `true`, and the trace shows why:
+
+- `has_ruby_slippers` resolved to `true`.
+- `under_sleep_spell` resolved to `false`.
+- `not` turned that into `true`.
+- `yes` combined the checks and returned `true`.
+
+## Complex Decision Example
+
+This document explains a filtered list: which companions are ready to enter?
+
+```json
+{
+  "{returns}": {
+    "explain": {
+      "mode": "trace",
+      "context": {
+        "surface": "Emerald City companion list",
+        "decision": "Which companions are ready to enter?"
+      },
+      "value": {
+        "{returns}": {
+          "array_filter": {
+            "array": [
+              {
+                "name": "Dorothy",
+                "has_ticket": true,
+                "under_sleep_spell": false,
+                "steps_on_road": 21
+              },
+              {
+                "name": "Scarecrow",
+                "has_ticket": true,
+                "under_sleep_spell": false,
+                "steps_on_road": 9
+              },
+              {
+                "name": "Tin Woodman",
+                "has_ticket": false,
+                "under_sleep_spell": false,
+                "steps_on_road": 18
+              }
+            ],
+            "predicate": {
+              "{returns}": {
+                "yes": {
+                  "if": [
+                    { "{returns}": { "item": ["has_ticket"] } },
+                    {
+                      "{returns}": {
+                        "comparison": {
+                          "greater_or_equal": {
+                            "lhs": { "{returns}": { "item": ["steps_on_road"] } },
+                            "rhs": 10
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "unless": [
+                    { "{returns}": { "item": ["under_sleep_spell"] } }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Actual output excerpt:
+
+The real response includes every nested thought. This excerpt keeps the fields that explain why each companion was included or excluded.
+
+```json
+{
+  "ok": true,
+  "summary": "[{\"has_ticket\":true,\"name\":\"Dorothy\",\"steps_on_road\":21,\"under_sleep_spell\":false}]",
+  "value": [
+    {
+      "has_ticket": true,
+      "name": "Dorothy",
+      "steps_on_road": 21,
+      "under_sleep_spell": false
+    }
+  ],
+  "thoughts": [
+    {
+      "keyword": "item",
+      "output": "true",
+      "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "0", "{returns}", "yes", "if", "0"]
+    },
+    {
+      "keyword": "comparison",
+      "output": "true",
+      "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "0", "{returns}", "yes", "if", "1"]
+    },
+    {
+      "keyword": "yes",
+      "output": "true",
+      "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "0"]
+    },
+    {
+      "keyword": "comparison",
+      "output": "false",
+      "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "1", "{returns}", "yes", "if", "1"]
+    },
+    {
+      "keyword": "yes",
+      "output": "false",
+      "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "1"]
+    },
+    {
+      "keyword": "item",
+      "output": "false",
+      "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "2", "{returns}", "yes", "if", "0"]
+    },
+    {
+      "keyword": "yes",
+      "output": "false",
+      "route": ["{returns}", "explain", "value", "{returns}", "array_filter", "predicate", "2"]
+    },
+    {
+      "keyword": "array_filter",
+      "output": "[{\"has_ticket\":true,\"name\":\"Dorothy\",\"steps_on_road\":21,\"under_sleep_spell\":false}]",
+      "route": ["{returns}", "explain", "value"]
+    }
+  ]
+}
+```
+
+The trace makes the decision inspectable:
+
+- Dorothy passed the ticket check and the road-progress check, so her predicate was `true`.
+- Scarecrow had a ticket, but `steps_on_road` was below the threshold, so his predicate was `false`.
+- Tin Woodman had enough road progress but failed the ticket check, so his predicate was `false`.
+- `array_filter` returned only Dorothy.
+
+This is the practical value of `explain`: a user-facing product decision can carry its own evidence. The app can render that evidence directly, or use `foundation_model` mode to ask a supported client for an additional generated sentence.

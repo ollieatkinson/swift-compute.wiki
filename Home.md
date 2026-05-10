@@ -7,6 +7,7 @@ Compute documents use a `{returns}` object with one keyword. Each keyword page b
 ## Start Here
 
 - [Keyword Index](Keyword-Index)
+- [Self-Explainable Decisioning](Self-Explainable-Decisioning)
 - [Composing Keywords](Composing-Keywords)
 - [Working with Arrays](Working-with-Arrays)
 - [References and Defaults](References-and-Defaults)
