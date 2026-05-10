@@ -192,8 +192,7 @@ This document explains a filtered list: which companions are ready to enter?
       "mode": "foundation_model",
       "context": {
         "surface": "Emerald City companion list",
-        "decision": "Which companions are ready to enter?",
-        "rule": "A companion is ready when they have a ticket, have walked at least 10 steps on the road, and are not under a sleep spell."
+        "decision": "Which companions are ready to enter?"
       },
       "value": {
         "{returns}": {
